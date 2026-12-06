@@ -191,7 +191,6 @@ app.post("/api/uploads/sign", auth, async (req, res) => {
     const command = new PutObjectCommand({
       Bucket: BUCKET, Key: key,
       ContentType: contentType || "application/octet-stream",
-      Metadata: { owner: req.user.sub, game: gameId, kind }
     });
     const url = await getSignedUrl(s3, command, { expiresIn: 600 });
     res.json({ url, key, fileName: safeName, expiresIn: 600 });
