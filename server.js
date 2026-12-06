@@ -33,7 +33,7 @@ const pool = new Pool({
 });
 
 const s3 = new S3Client({
-  region: "auto",
+  region: process.env.S3_REGION || "us-east-005",
   endpoint: process.env.S3_ENDPOINT,
   forcePathStyle: true,
   credentials: {
