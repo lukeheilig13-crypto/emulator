@@ -4,45 +4,125 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RETROVERSE PLAYER</title>
+
   <style>
+    * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      padding: 20px;
+      padding: 16px;
       background: #090b13;
       color: white;
       font-family: Arial, sans-serif;
     }
-    h1 { color: #e5c17b; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h1 { color: #e5c17b; font-size: 22px; }
+
     button {
-      padding: 12px 20px;
+      padding: 11px 17px;
       background: #c49b52;
+      color: #101010;
       border: 0;
       border-radius: 7px;
       font-weight: bold;
       cursor: pointer;
     }
+
+    #status {
+      color: #ddd;
+      margin: 16px 0;
+    }
+
+    #game {
+      width: 100%;
+      min-height: 75vh;
+      background: #000;
+      border: 1px solid #39332a;
+      border-radius: 12px;
+      overflow: hidden;
+    }
   </style>
 </head>
+
 <body>
-  <h1>RETROVERSE PLAYER</h1>
-  <button id="close-player">CLOSE PLAYER</button>
-  <p id="status">Player page is running.</p>
+  <header>
+    <h1>RETROVERSE PLAYER</h1>
+    <button id="close-player">CLOSE PLAYER</button>
+  </header>
+
+  <p id="status">Preparing your game...</p>
+
+  <div id="game"></div>
 
   <script>
     const status = document.getElementById("status");
-
-    document.getElementById("close-player").addEventListener("click", () => {
-      window.location.href = "/";
-    });
-
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(location.search);
     const gameId = params.get("id");
 
-    if (!gameId) {
-      status.textContent = "ERROR: No game ID was received.";
-    } else {
-      status.textContent = "Player is running. Game ID received.";
+    document.getElementById("close-player").onclick = () => {
+      location.href = "/";
+    };
+
+    function showError(message) {
+      status.textContent = "PLAYER ERROR: " + message;
     }
+
+    async function startGame() {
+      if (!gameId) {
+        showError("No game ID was received.");
+        return;
+      }
+
+      status.textContent = "Configuring Nintendo DS emulator...";
+
+      window.EJS_player = "#game";
+      window.EJS_core = "nds";
+      window.EJS_gameUrl =
+        `/api/games/${encodeURIComponent(gameId)}/play`;
+
+      window.EJS_gameName = "RETROVERSE GAME";
+      window.EJS_pathtodata =
+        "https://cdn.emulatorjs.org/stable/data/";
+
+      window.EJS_startOnLoaded = false;
+      window.EJS_color = "#c49b52";
+      window.EJS_volume = 0.7;
+
+      window.EJS_ready = function () {
+        status.textContent =
+          "Emulator loaded. Press START GAME in the player.";
+      };
+
+      window.onerror = function (message) {
+        showError(String(message));
+      };
+
+      status.textContent = "Downloading emulator engine...";
+
+      const script = document.createElement("script");
+      script.src =
+        "https://cdn.emulatorjs.org/stable/data/loader.js";
+
+      script.onload = function () {
+        status.textContent =
+          "Emulator engine downloaded. Preparing Nintendo DS...";
+      };
+
+      script.onerror = function () {
+        showError("Could not download EmulatorJS. Check your connection.");
+      };
+
+      document.body.appendChild(script);
+    }
+
+    startGame();
   </script>
 </body>
 </html>
