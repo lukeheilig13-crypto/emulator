@@ -170,32 +170,61 @@ app.get("/api/games", auth, async (req, res) => {
   } catch (e) { fail(res, e, 500); }
 });
 
-// Create short-lived, private object-storage upload URLs. ROM and .sav use the same per-game folder.
-app.post("/api/uploads/sign", auth, async (req, res) => {
-  try {
-    const { gameId, kind, fileName, contentType, size } = req.body || {};
-    if (!/^[0-9a-f-]{36}$/i.test(String(gameId || ""))) return res.status(400).json({ error: "Invalid game ID." });
-    if (!["rom", "save"].includes(kind)) return res.status(400).json({ error: "Invalid upload type." });
-    const safeName = cleanName(fileName);
-    const ext = extOf(safeName);
-    const bytes = Number(size);
-    if (!Number.isFinite(bytes) || bytes <= 0) return res.status(400).json({ error: "The selected file is empty or invalid." });
-    if (kind === "rom" && (!allowedRomExt.has(ext) || bytes > MAX_ROM_BYTES)) return res.status(400).json({ error: `Unsupported ROM file or it exceeds ${Math.round(MAX_ROM_BYTES/1024/1024)} MB.` });
-    if (kind === "save" && (!allowedSaveExt.has(ext) || bytes > MAX_SAVE_BYTES)) return res.status(400).json({ error: "Save files must use the .sav extension and be 16 MB or smaller." });
 
-    if (kind === "save") {
-      const owned = await pool.query("SELECT id FROM rv_games WHERE id=$1 AND user_id=$2", [gameId, req.user.sub]);
-      if (!owned.rowCount) return res.status(404).json({ error: "Game not found in your library." });
+// Upload ROMs and save files through Render to Backblaze.
+app.post(
+  "/api/uploads/direct",
+  auth,
+  express.raw({ type: "application/octet-stream", limit: MAX_ROM_BYTES }),
+  async (req, res) => {
+    try {
+      const { gameId, kind, fileName } = req.query;
+      const safeName = cleanName(fileName);
+      const ext = extOf(safeName);
+      const bytes = req.body?.length || 0;
+
+      if (!/^[0-9a-f-]{36}$/i.test(String(gameId || ""))) {
+        return res.status(400).json({ error: "Invalid game ID." });
+      }
+      if (!["rom", "save"].includes(kind)) {
+        return res.status(400).json({ error: "Invalid upload type." });
+      }
+      if (!bytes) {
+        return res.status(400).json({ error: "The selected file is empty." });
+      }
+      if (kind === "rom" && (!allowedRomExt.has(ext) || bytes > MAX_ROM_BYTES)) {
+        return res.status(400).json({ error: "Unsupported ROM file or file too large." });
+      }
+      if (kind === "save" && (!allowedSaveExt.has(ext) || bytes > MAX_SAVE_BYTES)) {
+        return res.status(400).json({ error: "Save files must be .sav and 16 MB or smaller." });
+      }
+
+      if (kind === "save") {
+        const owned = await pool.query(
+          "SELECT id FROM rv_games WHERE id=$1 AND user_id=$2",
+          [gameId, req.user.sub]
+        );
+        if (!owned.rowCount) {
+          return res.status(404).json({ error: "Game not found in your library." });
+        }
+      }
+
+      const key = `users/${req.user.sub}/roms/${gameId}/${kind === "rom" ? "rom" : "saves"}/${safeName}`;
+
+      await s3.send(new PutObjectCommand({
+        Bucket: BUCKET,
+        Key: key,
+        Body: req.body,
+        ContentType: "application/octet-stream",
+        ContentLength: bytes
+      }));
+
+      res.json({ key, fileName: safeName, size: bytes });
+    } catch (e) {
+      fail(res, e, 500);
     }
-    const key = `users/${req.user.sub}/roms/${gameId}/${kind === "rom" ? "rom" : "saves"}/${safeName}`;
-    const command = new PutObjectCommand({
-      Bucket: BUCKET, Key: key,
-      ContentType: contentType || "application/octet-stream",
-    });
-    const url = await getSignedUrl(s3, command, { expiresIn: 600 });
-    res.json({ url, key, fileName: safeName, expiresIn: 600 });
-  } catch (e) { fail(res, e, 500); }
-});
+  }
+);
 
 app.post("/api/games", auth, async (req, res) => {
   try {
