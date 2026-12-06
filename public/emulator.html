@@ -3,175 +3,46 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090b13">
   <title>RETROVERSE PLAYER</title>
-
   <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    html, body {
+    body {
       margin: 0;
-      min-height: 100%;
+      padding: 20px;
       background: #090b13;
-      color: #fff;
+      color: white;
       font-family: Arial, sans-serif;
     }
-
-    body {
-      padding: 16px;
-    }
-
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    h1 {
-      margin: 0;
-      color: #e5c17b;
-      font-size: 22px;
-    }
-
-    #status {
-      color: #c9c9c9;
-      margin: 12px 0;
-    }
-
+    h1 { color: #e5c17b; }
     button {
+      padding: 12px 20px;
       background: #c49b52;
-      color: #101010;
       border: 0;
       border-radius: 7px;
-      padding: 11px 17px;
       font-weight: bold;
       cursor: pointer;
     }
-
-    #game-container {
-      width: 100%;
-      min-height: 75vh;
-      background: #000;
-      border: 1px solid #39332a;
-      border-radius: 12px;
-      overflow: hidden;
-    }
-
-    #game {
-      width: 100%;
-      min-height: 75vh;
-    }
-
-    .footer {
-      color: #999;
-      font-size: 12px;
-      margin-top: 14px;
-    }
   </style>
 </head>
-
 <body>
-
-  <header>
-    <h1>RETROVERSE PLAYER</h1>
-    <button id="close-player" type="button">CLOSE PLAYER</button>
-  </header>
-
-  <p id="status">Preparing your game...</p>
-
-  <div id="game-container">
-    <div id="game"></div>
-  </div>
-
-  <p class="footer">
-    RETROVERSE ONLINE · Nintendo DS Emulator
-  </p>
+  <h1>RETROVERSE PLAYER</h1>
+  <button id="close-player">CLOSE PLAYER</button>
+  <p id="status">Player page is running.</p>
 
   <script>
+    const status = document.getElementById("status");
+
+    document.getElementById("close-player").addEventListener("click", () => {
+      window.location.href = "/";
+    });
+
     const params = new URLSearchParams(window.location.search);
     const gameId = params.get("id");
 
-    const status = document.getElementById("status");
-    const closeButton = document.getElementById("close-player");
-
-    closeButton.addEventListener("click", () => {
-      if (window.opener) {
-        window.close();
-      } else {
-        window.location.href = "/";
-      }
-    });
-
-    async function startGame() {
-      if (!gameId) {
-        status.textContent = "No game was selected.";
-        return;
-      }
-
-      try {
-        status.textContent = "Checking your private game vault...";
-
-        const response = await fetch(
-          `/api/games/${encodeURIComponent(gameId)}/play`,
-          {
-            method: "GET",
-            credentials: "same-origin"
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error(
-            response.status === 401
-              ? "Please sign in again."
-              : "Could not retrieve your game."
-          );
-        }
-
-        status.textContent = "Loading your Nintendo DS game...";
-
-        // Configure EmulatorJS before loading its script.
-        window.EJS_player = "#game";
-        window.EJS_core = "desmume";
-        window.EJS_gameUrl =
-          `${window.location.origin}/api/games/${encodeURIComponent(gameId)}/play`;
-        window.EJS_gameName = "RETROVERSE GAME";
-        window.EJS_pathtodata =
-          "https://cdn.emulatorjs.org/stable/data/";
-        window.EJS_startOnLoaded = true;
-        window.EJS_color = "#c49b52";
-        window.EJS_volume = 0.7;
-
-        window.EJS_ready = function () {
-          status.textContent = "Emulator ready. Enjoy your game!";
-        };
-
-        window.EJS_onGameStart = function () {
-          status.textContent = "Your game is running!";
-        };
-
-        const script = document.createElement("script");
-
-        script.src =
-          "https://cdn.emulatorjs.org/stable/data/loader.js";
-
-        script.onerror = function () {
-          status.textContent =
-            "Could not load EmulatorJS. Check your internet connection.";
-        };
-
-        document.body.appendChild(script);
-
-      } catch (error) {
-        status.textContent = error.message;
-      }
+    if (!gameId) {
+      status.textContent = "ERROR: No game ID was received.";
+    } else {
+      status.textContent = "Player is running. Game ID received.";
     }
-
-    startGame();
   </script>
-
 </body>
 </html>
