@@ -76,31 +76,46 @@ $("upload-form").addEventListener("submit",async e=>{
   e.preventDefault();const file=$("rom-file").files[0];if(!file)return;
   const btn=$("upload-submit");btn.disabled=true;$("progress-wrap").classList.remove("hidden");$("progress-bar").style.width="4%";showMessage("upload-message","Preparing secure upload…",true);
   try{
-    const id=crypto.randomUUID();
-   let signed;
-try {
-  signed=await api("/api/uploads/sign",{method:"POST",body:JSON.stringify({gameId:id,kind:"rom",fileName:file.name,contentType:file.type||"application/octet-stream",size:file.size})});
-} catch(e) {
-  throw new Error("RENDER SIGNING FAILED: "+e.message);
-}
-    $("progress-text").textContent="Uploading game backup…";
- let put;
-try {
-  put=await fetch(signed.url,{method:"PUT",headers:{"Content-Type":file.type||"application/octet-stream"},body:file});
-} catch(e) {
-  throw new Error("BACKBLAZE UPLOAD FAILED: "+e.message);
-}
-    if(!put.ok) {
-  const detail = await put.text().catch(() => "");
-  throw new Error("BACKBLAZE HTTP " + put.status + ": " + detail.slice(0, 300));
-}
-    $("progress-bar").style.width="90%";
-    await api("/api/games",{method:"POST",body:JSON.stringify({id,title:$("game-title").value,system:$("game-system").value,fileName:file.name,romKey:signed.key,romSize:file.size})});
-    $("progress-bar").style.width="100%";showMessage("upload-message","Game added to your private vault.",true);
-    await loadGames();setTimeout(()=>$("upload-dialog").close(),700);
-  }catch(err){showMessage("upload-message",err.message);}
-  finally{btn.disabled=false;}
+   
+const id = crypto.randomUUID();
+
+$("progress-text").textContent = "Uploading game to secure storage…";
+
+const uploaded = await api(
+  `/api/uploads/direct?gameId=${encodeURIComponent(id)}&kind=rom&fileName=${encodeURIComponent(file.name)}`,
+  {
+    method: "POST",
+    headers: { "Content-Type": "application/octet-stream" },
+    body: file
+  }
+);
+
+$("progress-bar").style.width = "90%";
+
+await api("/api/games", {
+  method: "POST",
+  body: JSON.stringify({
+    id,
+    title: $("game-title").value,
+    system: $("game-system").value,
+    fileName: file.name,
+    romKey: uploaded.key,
+    romSize: file.size
+  })
 });
+
+$("progress-bar").style.width = "100%";
+showMessage("upload-message", "Game added to your private vault.", true);
+await loadGames();
+setTimeout(() => $("upload-dialog").close(), 700);
+
+} catch (err) {
+  showMessage("upload-message", err.message);
+} finally {
+  btn.disabled = false;
+}
+});
+
 async function favorite(id){const g=games.find(x=>x.id===id);try{await api(`/api/games/${id}/favorite`,{method:"PATCH",body:JSON.stringify({favorite:!g.favorite})});await loadGames();}catch(e){alert(e.message);}}
 function openGame(id){
   selectedGame=games.find(g=>g.id===id);if(!selectedGame)return;
