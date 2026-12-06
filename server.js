@@ -274,6 +274,46 @@ app.get("/api/games/:id/file/:kind", auth, async (req, res) => {
   } catch (e) { fail(res, e, 500); }
 });
 
+app.get("/api/games/:id/play", auth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT rom_key,file_name FROM rv_games WHERE id=$1 AND user_id=$2",
+      [req.params.id, req.user.sub]
+    );
+
+    if (!result.rowCount) {
+      return res.status(404).json({ error: "Game not found." });
+    }
+
+    const game = result.rows[0];
+
+    if (!game.rom_key) {
+      return res.status(404).json({ error: "ROM file not found." });
+    }
+
+    const object = await s3.send(new GetObjectCommand({
+      Bucket: BUCKET,
+      Key: game.rom_key
+    }));
+
+    res.setHeader("Content-Type", "application/octet-stream");
+    res.setHeader("Content-Disposition", "inline");
+    res.setHeader("Cache-Control", "no-store");
+
+    if (object.ContentLength) {
+      res.setHeader("Content-Length", object.ContentLength);
+    }
+
+    object.Body.pipe(res);
+  } catch (e) {
+    if (!res.headersSent) {
+      fail(res, e, 500);
+    } else {
+      res.destroy(e);
+    }
+  }
+});
+
 app.patch("/api/games/:id/favorite", auth, async (req, res) => {
   try {
     const result = await pool.query("UPDATE rv_games SET favorite=$1,updated_at=NOW() WHERE id=$2 AND user_id=$3 RETURNING id,favorite", [!!req.body.favorite, req.params.id, req.user.sub]);
