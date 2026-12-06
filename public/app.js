@@ -142,7 +142,53 @@ async function download(kind){
   try{const d=await api(`/api/games/${selectedGame.id}/file/${kind}`);window.location.href=d.url;}
   catch(e){showMessage("detail-message",e.message);}
 }
-$("download-rom").addEventListener("click",()=>download("rom"));
-$("download-save").addEventListener("click",()=>download("save"));
-$("toggle-favorite").addEventListener("click",async()=>{try{await api(`/api/games/${selectedGame.id}/favorite`,{method:"PATCH",body:JSON.stringify({favorite:!selectedGame.favorite})});await loadGames();openGame(selectedGame.id);}catch(e){showMessage("detail-message",e.message);}});
+
+$("download-rom").addEventListener("click", () => download("rom"));
+
+$("download-save").addEventListener("click", () => download("save"));
+
+$("toggle-favorite").addEventListener("click", async () => {
+  try {
+    await api(`/api/games/${selectedGame.id}/favorite`, {
+      method: "PATCH",
+      body: JSON.stringify({ favorite: !selectedGame.favorite })
+    });
+
+    await loadGames();
+    openGame(selectedGame.id);
+  } catch (e) {
+    showMessage("detail-message", e.message);
+  }
+});
+
+// Launch Nintendo DS games in EmulatorJS.
+$("play-game").addEventListener("click", () => {
+  if (!selectedGame) return;
+
+  const isDS =
+    String(selectedGame.system).toLowerCase() === "ds" ||
+    /\.nds$/i.test(selectedGame.file_name || "");
+
+  if (!isDS) {
+    showMessage(
+      "detail-message",
+      "This player currently supports Nintendo DS games only."
+    );
+    return;
+  }
+
+  const playerUrl =
+    `/emulator.html?id=${encodeURIComponent(selectedGame.id)}`;
+
+  const playerWindow = window.open(playerUrl, "_blank");
+
+  if (!playerWindow) {
+    showMessage(
+      "detail-message",
+      "Please allow pop-ups for RETROVERSE."
+    );
+  }
+});
+
 boot();
+
