@@ -1,94 +1,170 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b13">
   <title>RETROVERSE PLAYER</title>
+
   <style>
-    * { box-sizing: border-box; }
-    body {
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
       margin: 0;
-      padding: 16px;
+      min-height: 100%;
       background: #090b13;
-      color: white;
+      color: #fff;
       font-family: Arial, sans-serif;
     }
+
+    body {
+      padding: 16px;
+    }
+
     header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       margin-bottom: 16px;
     }
-    h2 { color: #e4bd70; }
+
+    h1 {
+      margin: 0;
+      color: #e5c17b;
+      font-size: 22px;
+    }
+
+    #status {
+      color: #c9c9c9;
+      margin: 12px 0;
+    }
+
     button {
       background: #c49b52;
       color: #101010;
       border: 0;
       border-radius: 7px;
-      padding: 10px 16px;
-      cursor: pointer;
+      padding: 11px 17px;
       font-weight: bold;
+      cursor: pointer;
     }
-    #game {
+
+    #game-container {
       width: 100%;
       min-height: 75vh;
       background: #000;
+      border: 1px solid #39332a;
       border-radius: 12px;
       overflow: hidden;
     }
-    #status { color: #c9c9c9; }
+
+    #game {
+      width: 100%;
+      min-height: 75vh;
+    }
+
+    .footer {
+      color: #999;
+      font-size: 12px;
+      margin-top: 14px;
+    }
   </style>
 </head>
+
 <body>
+
   <header>
-    <h2 id="title">RETROVERSE PLAYER</h2>
-    <button onclick="window.close()">CLOSE PLAYER</button>
+    <h1>RETROVERSE PLAYER</h1>
+    <button id="close-player" type="button">CLOSE PLAYER</button>
   </header>
 
-  <p id="status">Loading your game...</p>
-  <div id="game"></div>
+  <p id="status">Preparing your game...</p>
+
+  <div id="game-container">
+    <div id="game"></div>
+  </div>
+
+  <p class="footer">
+    RETROVERSE ONLINE · Nintendo DS Emulator
+  </p>
 
   <script>
-    const params = new URLSearchParams(location.search);
+    const params = new URLSearchParams(window.location.search);
     const gameId = params.get("id");
+
     const status = document.getElementById("status");
+    const closeButton = document.getElementById("close-player");
+
+    closeButton.addEventListener("click", () => {
+      if (window.opener) {
+        window.close();
+      } else {
+        window.location.href = "/";
+      }
+    });
 
     async function startGame() {
       if (!gameId) {
-        status.textContent = "No game selected.";
+        status.textContent = "No game was selected.";
         return;
       }
 
       try {
-        status.textContent = "Retrieving your private game...";
+        status.textContent = "Checking your private game vault...";
 
         const response = await fetch(
           `/api/games/${encodeURIComponent(gameId)}/play`,
-          { credentials: "same-origin" }
+          {
+            method: "GET",
+            credentials: "same-origin"
+          }
         );
 
         if (!response.ok) {
-          throw new Error("Could not retrieve your game. Please sign in again.");
+          throw new Error(
+            response.status === 401
+              ? "Please sign in again."
+              : "Could not retrieve your game."
+          );
         }
 
-        const rom = await response.blob();
-        const romUrl = URL.createObjectURL(rom);
+        status.textContent = "Loading your Nintendo DS game...";
 
+        // Configure EmulatorJS before loading its script.
         window.EJS_player = "#game";
         window.EJS_core = "desmume";
-        window.EJS_gameUrl = romUrl;
+        window.EJS_gameUrl =
+          `${window.location.origin}/api/games/${encodeURIComponent(gameId)}/play`;
         window.EJS_gameName = "RETROVERSE GAME";
-        window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
+        window.EJS_pathtodata =
+          "https://cdn.emulatorjs.org/stable/data/";
+        window.EJS_startOnLoaded = true;
+        window.EJS_color = "#c49b52";
+        window.EJS_volume = 0.7;
 
-        status.textContent = "Starting Nintendo DS emulator...";
+        window.EJS_ready = function () {
+          status.textContent = "Emulator ready. Enjoy your game!";
+        };
+
+        window.EJS_onGameStart = function () {
+          status.textContent = "Your game is running!";
+        };
 
         const script = document.createElement("script");
-        script.src = "https://cdn.emulatorjs.org/stable/data/loader.js";
-        script.onerror = () => {
-          status.textContent = "EmulatorJS could not load. Check your internet connection.";
+
+        script.src =
+          "https://cdn.emulatorjs.org/stable/data/loader.js";
+
+        script.onerror = function () {
+          status.textContent =
+            "Could not load EmulatorJS. Check your internet connection.";
         };
+
         document.body.appendChild(script);
+
       } catch (error) {
         status.textContent = error.message;
       }
@@ -96,5 +172,6 @@
 
     startGame();
   </script>
+
 </body>
 </html>
