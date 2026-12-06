@@ -48,7 +48,46 @@ const allowedRomExt = new Set([".3ds", ".nds", ".sfc", ".smc", ".nes", ".iso", "
 const allowedSaveExt = new Set([".sav"]);
 
 app.disable("x-powered-by");
-app.use(helmet({ crossOriginResourcePolicy: { policy: "same-site" } }));
+
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "same-site" },
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: [
+        "'self'",
+        "'unsafe-inline'",
+        "'wasm-unsafe-eval'",
+        "https://cdn.emulatorjs.org"
+      ],
+      styleSrc: [
+        "'self'",
+        "'unsafe-inline'",
+        "https://cdn.emulatorjs.org"
+      ],
+      imgSrc: [
+        "'self'",
+        "data:",
+        "blob:",
+        "https://cdn.emulatorjs.org"
+      ],
+      connectSrc: [
+        "'self'",
+        "https://cdn.emulatorjs.org"
+      ],
+      workerSrc: [
+        "'self'",
+        "blob:",
+        "https://cdn.emulatorjs.org"
+      ],
+      mediaSrc: ["'self'", "blob:"],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      frameAncestors: ["'self'"]
+    }
+  }
+}));
+
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, "public")));
