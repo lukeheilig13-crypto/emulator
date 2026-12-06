@@ -75,7 +75,24 @@
 </div>
     <p id="detail-message" class="message" aria-live="polite"></p>
     <p class="hint">To protect your progress, upload a fresh .sav backup after playing. This vault does not automatically read saves from an emulator yet.</p>
+    </dialog>
+
+  <dialog id="player-dialog" class="modal" style="width:min(1100px,96vw);max-width:96vw;background:#10141c;color:white;">
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow">RETROVERSE EMULATOR</div>
+        <h2 id="player-title">NOW PLAYING</h2>
+      </div>
+      <button type="button" class="close" id="close-player">×</button>
+    </div>
+
+    <p id="player-status" class="message">Preparing your game...</p>
+
+    <div id="ds-game" style="width:100%;min-height:500px;background:#05070a;border-radius:12px;overflow:hidden;"></div>
+
+    <p class="hint">Nintendo DS controls: use your keyboard or compatible controller.</p>
   </dialog>
+
   <script src="/app.js"></script>
 </body>
 </html>
