@@ -67,7 +67,12 @@
     <div class="modal-head"><div><div class="eyebrow">GAME VAULT</div><h2 id="detail-title">GAME DETAILS</h2></div><button type="button" class="close" id="close-game">×</button></div>
     <div id="detail-meta" class="detail-meta"></div>
     <div class="save-panel"><div><h3>Save backup (.sav)</h3><p>Upload your emulator's .sav file here. It is stored beside this game's ROM in the same private game folder.</p></div><label class="button secondary file-button">UPLOAD .SAV<input id="save-file" type="file" accept=".sav" hidden></label></div>
-    <div class="detail-actions"><button id="download-rom" class="button secondary">DOWNLOAD ROM</button><button id="download-save" class="button secondary">DOWNLOAD SAVE</button><button id="toggle-favorite" class="button ghost">☆ FAVORITE</button></div>
+    <div class="detail-actions">
+  <button id="play-game" class="button">▶ PLAY GAME</button>
+  <button id="download-rom" class="button secondary">DOWNLOAD ROM</button>
+  <button id="download-save" class="button secondary">DOWNLOAD SAVE</button>
+  <button id="toggle-favorite" class="button ghost">☆ FAVORITE</button>
+</div>
     <p id="detail-message" class="message" aria-live="polite"></p>
     <p class="hint">To protect your progress, upload a fresh .sav backup after playing. This vault does not automatically read saves from an emulator yet.</p>
   </dialog>
