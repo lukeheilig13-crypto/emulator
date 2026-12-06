@@ -90,7 +90,10 @@ try {
 } catch(e) {
   throw new Error("BACKBLAZE UPLOAD FAILED: "+e.message);
 }
-    if(!put.ok)throw new Error("Storage upload failed. Check the object-storage CORS setup and try again.");
+    if(!put.ok) {
+  const detail = await put.text().catch(() => "");
+  throw new Error("BACKBLAZE HTTP " + put.status + ": " + detail.slice(0, 300));
+}
     $("progress-bar").style.width="90%";
     await api("/api/games",{method:"POST",body:JSON.stringify({id,title:$("game-title").value,system:$("game-system").value,fileName:file.name,romKey:signed.key,romSize:file.size})});
     $("progress-bar").style.width="100%";showMessage("upload-message","Game added to your private vault.",true);
